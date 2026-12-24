@@ -150,8 +150,6 @@ button:disabled{cursor:default}
     <button data-go="cleared">清空搜尋，已選置頂</button>
     <button data-go="full">選滿額度（5/5）</button>
     <button data-go="none"></button>
-    <button data-go="max">詳情頁：已綁滿 15 個</button>
-    <button data-go="empty">詳情頁：空狀態</button>
   </div>
   <p id="tip"></p>
 </aside>
@@ -434,13 +432,11 @@ for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { S.v
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => { S.kind = b.dataset.kind; go('init'); };
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { go(b.dataset.go); if (innerWidth <= 800) $('phone').scrollIntoView(); };
 function go(name) {
-  const k = cur(), more = ids => ids.map(id => ({ id, time: '2026-12-18 14:20' }));
+  const k = cur();
   closeDlg(); $('toast').classList.remove('on'); S.bound = startBound(); num = shift = false; drawKb();
-  if (name === 'full') S.bound[S.kind].push(...more(k.eight));
-  if (name === 'max') S.bound[S.kind].push(...more([...k.five, ...k.eight]));
-  if (name === 'empty') S.bound = { A: [], G: [] };
+  if (name === 'full') S.bound[S.kind].push(...k.eight.map(id => ({ id, time: '2026-12-18 14:20' })));
   drawDetail(); $('cards').scrollTop = 0;
-  if (['detail', 'max', 'empty'].includes(name)) return closeSheet();
+  if (name === 'detail') return closeSheet();
   openSheet(false);
   const set = {
     typing: { q: k.q[0] }, picked: { sel: k.three, q: k.q[1] }, none: { q: k.q[2] },

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>綁定玄武帳號 原型</title>
+<meta name="claude:search" content="綁定玄武帳號的手機版互動原型。可在手機畫面中搜尋帳號或代理帳號、勾選、綁定與解綁，並切換 A 可出列表、B 只能搜尋兩個版本。左側面板可直接跳到初始、搜尋、選滿額度、查無帳號等狀態。帳號皆為示意資料。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--panel:light-dark(#fff,#1b1c1f);--ink:light-dark(#22262b,#eceef0);--soft:light-dark(#5d646c,#a9b0b8);--line:light-dark(#dcdfe3,#383b41);--stage:light-dark(#dfe2e6,#101113)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:grid;grid-template-columns:300px minmax(0,1fr);background:var(--stage);color:var(--ink);font:15px/1.55 Roboto,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+
+/* 控制面板 */
+.panel{background:var(--panel);padding:28px 24px;border-right:1px solid var(--line)}
+.panel h1{margin:0 0 20px;font-size:22px;line-height:1.25}
+.panel h2{margin:24px 0 8px;font-size:14px;color:var(--soft);font-weight:600}
+.panel p{margin:8px 0 0;font-size:14px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:44px}
+.seg [aria-pressed=true]{background:#3b82f6;color:#fff;font-weight:600}
+.jump{display:grid;gap:6px}
+.jump button{min-height:44px;padding:0 14px;text-align:left;border:1px solid var(--line);border-radius:8px}
+.jump button:hover{border-color:#3b82f6}
+
+/* 手機 */
+.stage{display:grid;place-items:center;padding:16px}
+.phone{color-scheme:light;position:relative;width:390px;max-width:100%;height:min(844px,calc(100dvh - 32px));overflow:hidden;background:#f5f5f5;color:#495057;border-radius:20px;box-shadow:0 12px 40px #0003;font:14px/1.2 Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.detail{height:100%;display:flex;flex-direction:column}
+.nav{position:relative;height:60px;flex:none;display:grid;place-items:center;border-bottom:1px solid #e3e3e3}
+.nav b{font-size:21px;font-weight:600}
+.nav button{position:absolute;left:0;top:0;height:60px;padding:0 20px;display:flex;align-items:center;gap:8px}
+.nav button::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.tabs{display:flex;gap:14px;height:46px;padding-left:14px;flex:none;border-bottom:1px solid #e3e3e3}
+.tabs button{font-weight:600;color:#6c757d;border-bottom:3px solid transparent}
+.tabs [aria-selected=true]{color:#495057;border-color:#6c757d}
+.red{color:#dc2626}
+.cards{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.cards>p{margin:0;color:#6c757d}
+.card{background:#fff;border-radius:6px;padding:14px;box-shadow:0 1px 4px #0000000f}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #eee;font-size:18px;font-weight:600;color:#000}
+.card header i{font-style:normal;color:#6c757d;margin-right:8px}
+.card header button{font-size:14px;font-weight:700;color:#3b82f6;padding:12px;margin:-12px;flex:none}
+.card div{display:flex;justify-content:space-between;color:#495057}
+.card div+div{margin-top:10px}
+.card div span:first-child{color:#6c757d}
+.bar{flex:none;background:#fff;padding:12px 14px 24px;text-align:center;box-shadow:0 -1px 4px #0000000f}
+.bar p{margin:0 0 8px;font-size:12px;color:#6c757d}
+.main{width:100%;height:41px;border-radius:4px;background:#3b82f6;color:#fff;font-weight:600}
+.main:disabled{background:#b1cdfb}
+
+.mask{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;inset:84px 0 0;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);visibility:hidden;transition:transform .28s ease,visibility .28s}
+.sheet.on{transform:none;visibility:visible;transition:transform .28s ease}
+.body{flex:1;min-height:0;padding:14px 21px 0;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px}
+.top b{font-size:21px;line-height:32px;font-weight:600}
+.top button{min-width:60px;height:44px;margin:-6px 0}
+.top button:first-child{text-align:left;padding-left:7px;color:#4b5563}
+.top button:last-child{text-align:right;padding-right:7px;font-weight:700;color:#3b82f6}
+.top button:disabled{opacity:.3}
+.quota{margin:0;text-align:center}
+.quota b{color:#3b82f6}
+.field{flex:none;height:49px;display:flex;align-items:center;gap:7px;padding:0 0 0 10px;border:1px solid #d1d5db;border-radius:6px}
+.field:focus-within{border-color:#3b82f6}
+.field svg{flex:none}
+.field input{flex:1;height:100%;border:0;outline:0;background:none;padding:0;font-size:14px;caret-color:#495057}
+.field input::placeholder{color:#bdbdbd;font-size:14px}
+.field button{width:44px;height:44px;display:grid;place-items:center}
+.limit{margin:0;font-size:12px;color:#6b7280}
+.list{flex:1;min-height:0;overflow-y:auto;margin:0 -8px 0 0;padding-right:8px;overscroll-behavior:contain}
+.list::-webkit-scrollbar{width:4px}
+.list::-webkit-scrollbar-thumb{background:#d9d9d9}
+.row{width:100%;display:flex;align-items:center;gap:14px;padding:14px 10px;border-bottom:1px solid #eee;text-align:left}
+.row:focus-visible{outline-offset:-2px}
+.row .t{flex:1;color:#4b5563;line-height:14px}
+.row small{display:block;margin-top:5px;font-size:12px;line-height:12px;color:#6b7280}
+.row mark{background:none;color:#3b82f6;font-weight:700}
+.box{flex:none;width:16px;height:16px;border:1px solid #6b7280;border-radius:3px;display:grid;place-items:center}
+.box svg{display:none}
+[aria-checked=true] .box{background:#609af8;border-color:#609af8}
+[aria-checked=true] .box svg{display:block}
+.row:disabled .t,.row:disabled small{color:#9ca3af}
+.row:disabled .box{border-color:#c4c7cc}
+.row.bound .box{background:#d4d4d4;border-color:#d4d4d4}
+.tag{height:18px;padding:0 8px;border-radius:9px;background:#9ca3af;color:#fff;font-size:10px;line-height:18px}
+.hint{margin:80px 0 0;text-align:center;color:#6b7280}
+.none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#6c757d}
+
+.kb{flex:none;height:0;overflow:hidden;background:#d6d9df;transition:height .2s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kb.on{height:216px}
+.kb div{display:flex;justify-content:center;gap:6px;padding:0 3px;margin-top:8px}
+.kb button{flex:0 1 33px;height:44px;border-radius:5px;background:#fff;color:#000;font-size:22px;box-shadow:0 1px 0 #898a8d}
+.kb button:active{background:#b9bec8}
+.kb .fn{flex-basis:56px;font-size:15px;background:#adb3be}
+.kb .on{background:#fff}
+.kb .sp{flex:1;font-size:15px}
+.kb .rt{flex-basis:96px}
+
+.dlg{position:absolute;left:50%;top:50%;width:280px;transform:translate(-50%,-50%);background:#fff;border-radius:6px;padding:20px 14px 14px;line-height:1.55;font-size:12px;box-shadow:0 8px 30px #0004}
+.dlg h3{margin:0 6px 12px;font-size:16px}
+.dlg p{margin:0 6px;overflow-wrap:anywhere}
+.dlg p+p{color:#6c757d}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.dlg footer button{height:36px;padding:0 14px;border-radius:4px;font-size:14px;font-weight:600;color:#3b82f6}
+.dlg footer .ok{background:#3b82f6;color:#fff}
+.dlg footer .danger{color:#dc2626}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;padding:10px 16px;border-radius:6px;background:#212529e6;color:#fff;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+
+@media(max-width:800px){
+ body{display:flex;flex-direction:column}
+ .stage{padding:0;order:-1}
+ .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+ .panel{border:0}
+ .field input{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside class="panel">
+  <h1>綁定玄武帳號</h1>
+  <div class="seg" role="group" aria-label="版本">
+    <button data-ver="A">A 可出列表</button>
+    <button data-ver="B">B 只能搜尋</button>
+  </div>
+  <h2>直接跳到畫面</h2>
+  <div class="jump">
+    <button data-go="detail">詳情頁（重新開始）</button>
+    <button data-go="init">初始</button>
+    <button data-go="agent">搜尋代理：chen</button>
+    <button data-go="picked">搜尋帳號：9275，已選 3 個</button>
+    <button data-go="cleared">清空搜尋，已選置頂</button>
+    <button data-go="full">選滿額度（5/5）</button>
+    <button data-go="none">查無帳號</button>
+  </div>
+  <p>帳號為示意資料。畫面上的鍵盤可以點，也可以直接用電腦鍵盤打字。</p>
+</aside>
+
+<main class="stage">
+<div class="phone" id="phone">
+  <section class="detail" id="detail">
+    <div class="nav"><button data-todo>返回</button><b>WG173</b></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabA"></button>
+      <button role="tab" id="tabG">已绑群组（2/15）</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="bar"><p id="barNote" hidden>已达绑定上限，需先解绑才能绑定新账号</p><button class="main" id="open"></button></div>
+  </section>
+
+  <div class="mask" id="mask"></div>
+
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="绑定玄武账号" inert>
+    <div class="body">
+      <div class="top"><button id="cancel">取消</button><b>绑定玄武账号</b><button id="ok">确认</button></div>
+      <p class="quota">邀请码 <b>WG173</b> ，已选 <span id="count"></span> 个账号</p>
+      <div class="field">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="#495057" aria-hidden="true"><path d="M18.031 16.617L22.314 20.899L20.899 22.314L16.617 18.031C15.0237 19.3082 13.042 20.0029 11 20C6.032 20 2 15.968 2 11C2 6.032 6.032 2 11 2C15.968 2 20 6.032 20 11C20.0029 13.042 19.3082 15.0237 18.031 16.617ZM16.025 15.875C17.2941 14.5699 18.0029 12.8204 18 11C18 7.132 14.867 4 11 4C7.132 4 4 7.132 4 11C4 14.867 7.132 18 11 18C12.8204 18.0029 14.5699 17.2941 15.875 16.025L16.025 15.875Z"/></svg>
+        <input id="q" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="搜索玄武账号 / 代理账号" aria-label="搜索玄武账号或代理账号">
+        <button id="clear" aria-label="清空搜索" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="#495057" aria-hidden="true"><path d="M12 22C6.477 22 2 17.523 2 12C2 6.477 6.477 2 12 2C17.523 2 22 6.477 22 12C22 17.523 17.523 22 12 22ZM12 10.586L9.172 7.757L7.757 9.172L10.586 12L7.757 14.828L9.172 16.243L12 13.414L14.828 16.243L16.243 14.828L13.414 12L16.243 9.172L14.828 7.757L12 10.586Z"/></svg></button>
+      </div>
+      <p class="limit" id="limit" role="status" hidden>已达绑定上限，需先取消已选才能选择其他账号</p>
+      <div class="list" id="list" role="group" aria-label="账号列表"></div>
+      <p class="hint" id="hint" hidden>输入玄武账号或代理账号，搜索要绑定的账号</p>
+      <div class="none" id="none" hidden><img width="80" height="80" alt="" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Zz48Zz48ZyBjbGlwLXBhdGg9InVybCgjY2xpcDBfMl8xNjA2OCkiPjxjaXJjbGUgY3g9IjQwIiBjeT0iNDAiIHI9IjQwIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMl8xNjA2OCkiLz48Zz48bWFzayBpZD0ibWFzazBfMl8xNjA2OCIgc3R5bGU9Im1hc2stdHlwZTphbHBoYSIgbWFza1VuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeD0iMCIgeT0iMCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIj48Y2lyY2xlIGN4PSI0MCIgY3k9IjQwIiByPSI0MCIgZmlsbD0idXJsKCNwYWludDFfbGluZWFyXzJfMTYwNjgpIi8+PC9tYXNrPjxnIG1hc2s9InVybCgjbWFzazBfMl8xNjA2OCkiPjxnPjxwYXRoIGQ9Ik0zNS42NTc5IDQ2Ljk3NjFINDAuMjY4OUg0NC45MTc0QzQ2LjcxNjggNDYuOTc2MSA0OC4wNjY0IDQ1LjYyNjUgNDguMDY2NCA0My45MDIxQzQ4LjA2NjQgNDIuMjE1MSA0Ni43NTQzIDQwLjgyODEgNDQuOTkyNCA0MC44MjgxQzQxLjg0MzQgNDAuNzkwNiAzOC43MzE5IDQwLjc5MDYgMzUuNTgyOSA0MC44MjgxQzMzLjgyMSA0MC44MjgxIDMyLjUwODkgNDIuMjE1MSAzMi41MDg5IDQzLjkwMjFDMzIuNTA4OSA0NS42MjY1IDMzLjg1ODUgNDYuOTc2MSAzNS42NTc5IDQ2Ljk3NjFaTTM5LjA4MTEgODQuMjk3SDM5LjA4MUMzOS4wMTUxIDg0LjMwNTggMzguOTUyNyA4NC4zMTQxIDM4Ljg4MTkgODQuMzE0MUgyNi41NDgzQzI0LjU5ODkgODQuMzE0MSAyMy4wMjQ1IDgzLjUyNjkgMjIuMTYyMiA4MS43Mjc1QzIxLjgyNDggODEuMDUyNyAyMS42Mzc0IDgwLjE5MDUgMjEuNjM3NCA3OS40NDA3QzIxLjU5OTkgNjkuMjQ0IDIxLjU5OTkgNTkuMTIyMiAyMS41OTk5IDQ4Ljk2M0MyMS41OTk5IDQ1Ljk2MzkgMjMuNjI0MyA0My45Mzk2IDI2LjYyMzMgNDMuODY0NkgyOS4zMjI0TDI5LjMyMjQgNDMuODY0NkMyOS4zOTc0IDQ0LjM4OTQgMjkuNDcyNCA0NC45MTQzIDI5LjU4NDkgNDUuNDAxNkMzMC4xNDcyIDQ3LjgzODMgMzIuNDcxNCA1MC4wNTAxIDM1LjY5NTQgNTAuMDg3NkMzNi42MTUyIDUwLjA4NzYgMzcuNTM4MSA1MC4wOTM3IDM4LjQ2MjMgNTAuMDk5OEgzOC40NjIzSDM4LjQ2MjRDNDAuNzc3NCA1MC4xMTUxIDQzLjEwMDcgNTAuMTMwNSA0NS40MDQ4IDUwLjA1MDFDNDguNjI4OCA0OS45Mzc2IDUwLjk5MDUgNDcuNTAwOSA1MS4xNzc5IDQ0LjI3N0M1MS4xNzc5IDQ0LjIxNTEgNTEuMTg5MyA0NC4xNjQ1IDUxLjE5OTUgNDQuMTE5MUw1MS4xOTk1IDQ0LjExOUM1MS4yMDc5IDQ0LjA4MTkgNTEuMjE1NCA0NC4wNDgyIDUxLjIxNTQgNDQuMDE0NUM1MS42NTI2IDQ0LjAxNDUgNTIuMDg2MSA0My45OTU5IDUyLjUxNTggNDMuOTc3NUw1Mi41MTU4IDQzLjk3NzVDNTMuNDQ5NSA0My45MzczIDU0LjM2NTYgNDMuODk4IDU1LjI2NDEgNDQuMDUyQzU3LjQ3NTkgNDQuNDI2OSA1OC45MzggNDYuMzM4OCA1OC45MzggNDguNjI1NlY1NC44MTExVjYxLjYzMzlWNjIuMzQ2MkM1OC42ODIyIDYyLjI4MjIgNTguNDM1MiA2Mi4yMTQgNTguMTk0IDYyLjE0NzNMNTguMTk0IDYyLjE0NzJDNTcuNzI3OSA2Mi4wMTg0IDU3LjI4MzMgNjEuODk1NCA1Ni44Mzg2IDYxLjgyMTNDNTEuODUyNyA2MC44MDkyIDQ3LjM1NDIgNjEuOTMzOCA0My40MTc5IDY1LjE1NzhDNDIuOTY4MSA2NS40OTUyIDQyLjU1NTcgNjUuNjgyNiA0MS45OTM0IDY1LjY4MjZDMzkuOTQ0MiA2NS42NTc2IDM3Ljg5NDkgNjUuNjY1OSAzNS44NDU3IDY1LjY3NDNIMzUuODQ1NEMzNC44MjA3IDY1LjY3ODQgMzMuNzk2IDY1LjY4MjYgMzIuNzcxMyA2NS42ODI2QzMxLjg3MTYgNjUuNjgyNiAzMS4zMDkzIDY2LjEzMjUgMzEuMTIxOSA2Ni45NTcyQzMwLjk3MTkgNjcuNjMyIDMxLjMwOTMgNjguNDE5MiAzMS45ODQxIDY4LjY4MTdDMzIuMzIxNSA2OC43OTQxIDMyLjY5NjQgNjguODY5MSAzMy4wNzEyIDY4Ljg2OTFIMzkuNDA2N0g0MC4xOTRDMzguOTk0MyA3MC44MTg1IDM4LjI4MjEgNzIuODQyOCAzNy45MDcyIDc1LjA1NDZIMzMuMjk2MkgzMy4yOTYxQzMyLjkyMTMgNzUuMDU0NiAzMi41NDY0IDc1LjA1NDYgMzIuMjA5IDc1LjE2NzFDMzEuNDIxOCA3NS4yNzk1IDMwLjk3MTkgNzYuMDI5MyAzMS4wODQ0IDc2Ljc0MTZDMzEuMTk2OCA3Ny40OTEzIDMxLjc5NjYgNzguMDUzNiAzMi41NDY0IDc4LjA1MzZIMzcuMjY5OUMzNy41Njk4IDc4LjA1MzYgMzcuNzU3MiA3OC4wOTExIDM3Ljc5NDcgNzguNDY2QzM3Ljk0NDcgODAuNDE1NCAzOC40MzIgODIuMjUyMyAzOS4yNTY4IDg0LjAxNDJDMzkuMjgxOCA4NC4wMzkyIDM5LjI5MDEgODQuMDgwOSAzOS4zMDQgODQuMTUwM0MzOS4zMTA5IDg0LjE4NSAzOS4zMTkyIDg0LjIyNjcgMzkuMzMxNyA4NC4yNzY3QzM5LjIzMjggODQuMjc2NyAzOS4xNTQ4IDg0LjI4NzEgMzkuMDgxMSA4NC4yOTdaTTQwLjM0MzkgNTkuNDIyMUg0Ny45NTRDNDguNTkxMyA1OS40MjIxIDQ5LjExNjEgNTkuMjM0NyA0OS40NTM1IDU4LjY3MjNDNTAuMTI4MyA1Ny41ODUyIDQ5LjM0MSA1Ni4zMTA2IDQ3Ljk5MTUgNTYuMjczMUM0Ni42OTA1IDU2LjI0ODEgNDUuMzcyOCA1Ni4yNTY1IDQ0LjA2MDggNTYuMjY0OEg0NC4wNjA2QzQzLjQwNjcgNTYuMjY5IDQyLjc1NDIgNTYuMjczMSA0Mi4xMDU4IDU2LjI3MzFIMzIuODQ2M0MzMS45ODQxIDU2LjI3MzEgMzEuMzg0MyA1Ni42NDggMzEuMTIxOSA1Ny4yODUzQzMwLjc0NyA1OC4zNzI0IDMxLjQ5NjcgNTkuMzg0NiAzMi42OTY0IDU5LjM4NDZDMzUuMjgzIDU5LjQyMjEgMzcuODMyMiA1OS40MjIxIDQwLjM0MzkgNTkuNDIyMVpNNTMuMzg5NSA4OS42QzQ2LjQ5MTcgODkuNiA0MC45MDYgODQuMDE0MiA0MC45NDM1IDc3LjA3OUM0MC45ODA5IDcwLjE4MTIgNDYuNTY2NyA2NC41OTU1IDUzLjQ2NDUgNjQuNjMyOUM2MC4zMjQ4IDY0LjY3MDQgNjUuOTEwNSA3MC4yNTYxIDY1LjkxMDUgNzcuMTE2NEM2NS45MTA1IDg0LjAxNDIgNjAuMjg3MyA4OS42IDUzLjM4OTUgODkuNlpNNTQuOTY0IDcyLjczMDNWNzAuMTQzN1Y2OS4zNTY0QzU0LjkyNjUgNjguNDU2NyA1NC4yODkyIDY3Ljc4MTkgNTMuNDI3IDY3Ljc0NDRDNTIuNTY0NyA2Ny43NDQ0IDUxLjg5IDY4LjM4MTcgNTEuODUyNSA2OS4yODE1QzUxLjgxNSA3MS44NjgxIDUxLjgxNSA3NC40NTQ4IDUxLjg1MjUgNzcuMDc5QzUxLjg1MjUgNzcuNTI4OCA1Mi4xNTI0IDc4LjA1MzYgNTIuNDg5OCA3OC4zOTFDNTMuMzMzOCA3OS4yOTEzIDU0LjIyIDgwLjE3MDUgNTUuMTAxIDgxLjA0NDRMNTUuMTAxIDgxLjA0NDVMNTUuMTAxNCA4MS4wNDQ4QzU1LjM5NDEgODEuMzM1MiA1NS42ODYzIDgxLjYyNTEgNTUuOTc2MSA4MS45MTQ5QzU2Ljc2MzQgODIuNzAyMiA1Ny43MDA2IDgyLjczOTYgNTguMzM3OSA4Mi4wMjc0QzU4Ljk3NTIgODEuMzUyNiA1OC45MDAyIDgwLjQ1MjkgNTguMTUwNSA3OS43MDMxQzU3LjkwNjIgNzkuNDU4OSA1Ny42NjIgNzkuMjE3IDU3LjQxODQgNzguOTc1N0w1Ny40MTgzIDc4Ljk3NTdDNTYuNjg5NiA3OC4yNTQgNTUuOTY2MiA3Ny41Mzc2IDU1LjI2MzkgNzYuNzc5MUM1NS4wNzY0IDc2LjU1NDEgNTQuOTI2NSA3Ni4yMTY3IDU0LjkyNjUgNzUuOTU0M0M1NC45MjY1IDc1LjQxMDcgNTQuOTM1OSA3NC44NzY1IDU0Ljk0NTIgNzQuMzQyM0w1NC45NDUyIDc0LjM0MTdDNTQuOTU0NiA3My44MDc3IDU0Ljk2NCA3My4yNzM3IDU0Ljk2NCA3Mi43MzAzWiIgZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9InVybCgjcGFpbnQyX2xpbmVhcl8yXzE2MDY4KSIvPjwvZz48L2c+PC9nPjxnPjxwYXRoIGQ9Ik01My42MDc4IDIyLjEyNTZDNTMuNTYzMiAyOC42NDA1IDQ4LjgyNzYgMzQuMjI0IDQyLjQyOTggMzUuMjQ0N0MzOS4zMjg1IDM1Ljc0MTEgMzYuNDAwMSAzNS4yMTEzIDMzLjY2NyAzMy42NjA2QzMzLjQ5OTYgMzMuNTY1OCAzMy4zNjU4IDMzLjU3MTQgMzMuMTk4NCAzMy42MjcxQzMxLjE2MjUgMzQuMzA3NiAyOS4xMjY2IDM0Ljk4MjYgMjcuMDk2MiAzNS42NjMxQzI2Ljg4OTkgMzUuNzMgMjYuNzAwMiAzNS43ODAyIDI2LjUyNzMgMzUuNjA3M0MyNi4zNDMyIDM1LjQyMzIgMjYuNDA0NiAzNS4yMjggMjYuNDkzOCAzNS4wMTZDMjcuMjc0NyAzMy4xMTk2IDI4LjA1NTYgMzEuMjE3NSAyOC44MzY1IDI5LjMyMUMyOC45MDkgMjkuMTUzNyAyOC45MDM1IDI5LjAxOTggMjguODA4NiAyOC44NTgxQzI3LjI4MDMgMjYuMjQyMSAyNi43MjI1IDIzLjQyNTMgMjcuMDYyOCAyMC40MTg4QzI3LjY1OTYgMTUuMDgwOCAzMS44MDk1IDEwLjQyODkgMzcuMDk3MyA5LjE3Mzg0QzQ0LjQ2MDEgNy40Mjc5NyA1MS42NTU2IDExLjk0MDUgNTMuMjg5OSAxOS4zMzExQzUzLjM2OCAxOS42OTM3IDUzLjQzNDkgMjAuMDYxOCA1My40NzM5IDIwLjQyOTlDNTMuNTI5NyAyMC45OTMzIDUzLjU2MzIgMjEuNTU2NyA1My42MDc4IDIyLjEyNTZaTTQwLjg5NTkgMjYuNDY1MkM0MC44OTU5IDI2LjM1MzYgNDAuODk1OSAyNi4yNTg4IDQwLjg5NTkgMjYuMTU4NEM0MC44NTY4IDI0LjgxNDEgNDEuMzUzMiAyMy43MjY1IDQyLjQxMyAyMi44Nzg2QzQyLjkzMTggMjIuNDYwMyA0My40MDAzIDIxLjk3NSA0My44Njg5IDIxLjQ5NTNDNDQuMzM3NCAyMS4wMTU2IDQ0LjcyNzkgMjAuNDY5IDQ0Ljk1NjUgMTkuODI3NUM0NS42OTg0IDE3LjcwMjQgNDQuNTg4NCAxNS4zOTMxIDQyLjM5NjMgMTQuNTE3NEM0MS4yNjk2IDE0LjA2NTYgNDAuMDk4MiAxNC4wMDk4IDM4LjkxNTcgMTQuMTgyOEMzNi41ODQyIDE0LjUyMyAzNS4wNjE0IDE2LjIwNzUgMzQuODMyNyAxOC43Mzk5QzM1LjUwMjEgMTguODE3OSAzNi4xNjU4IDE4LjkwMTYgMzYuODQwOCAxOC45Nzk3QzM2Ljg3OTggMTguNzk1NiAzNi45MDc3IDE4LjY0NSAzNi45NDEyIDE4LjQ4ODlDMzcuMzcwNyAxNi41NTg5IDM4LjU2OTkgMTUuNjEwNyA0MC40MDUgMTUuNzM5QzQyLjAxNyAxNS44NTYxIDQzLjI4ODggMTcuMzM5OCA0My4xMjcgMTguOTE4M0M0My4wNjU3IDE5LjUyMDggNDIuNzU4OSAyMC4wMDYgNDIuMzQwNSAyMC40MTg4QzQxLjY5OTEgMjEuMDQ5MSA0MS4wMjk3IDIxLjY1MTUgNDAuMzgyNyAyMi4yODE4QzM5LjIwNTggMjMuNDMwOCAzOC44ODIzIDI0Ljg2NDMgMzkuMDEwNSAyNi40NjUyQzM5LjYxODUgMjYuNDY1MiA0MC4yMzc3IDI2LjQ2NTIgNDAuODk1OSAyNi40NjUyWk0zOC44ODIzIDI4LjE4ODdDMzguODgyMyAyOC45NTI5IDM4Ljg4MjMgMjkuNjg5MiAzOC44ODIzIDMwLjQxOTlDMzkuNjI5NyAzMC40MTk5IDQwLjM2MDQgMzAuNDE5OSA0MS4wOTExIDMwLjQxOTlDNDEuMDkxMSAyOS42NjY5IDQxLjA5MTEgMjguOTM2MiA0MS4wOTExIDI4LjE4ODdDNDAuMzQ5MiAyOC4xODg3IDM5LjYyOTcgMjguMTg4NyAzOC44ODIzIDI4LjE4ODdaIiBmaWxsPSIjQjhCOEI4Ii8+PGc+PGNpcmNsZSBjeD0iNDAuMDAwMSIgY3k9IjIxLjYiIHI9IjEyIiBmaWxsPSIjQjhCOEI4Ii8+PHBhdGggZD0iTTM5Ljk1ODggMjQuNDA5NkMzOS45MjM4IDI0LjQ0NDUgMzkuOTA2NCAyNC40OTY5IDM5Ljg3MTQgMjQuNTMxOEMzOC44NzUzIDI1LjUyNzIgMzcuODYxNiAyNi41NCAzNi44NjU1IDI3LjU1MjhDMzYuMzA2MiAyOC4xMTE2IDM1LjQ4NDggMjguMTQ2NiAzNC45MDgxIDI3LjY1NzZDMzQuMzEzOSAyNy4xNTEyIDM0LjIyNjUgMjYuMjYwNiAzNC43MzMzIDI1LjY0OTRDMzQuNzg1OCAyNS41Nzk2IDM0Ljg1NTcgMjUuNTI3MiAzNC45MDgxIDI1LjQ1NzNDMzUuODg2OCAyNC40Nzk0IDM2Ljg4MjkgMjMuNTAxNSAzNy44NjE2IDIyLjUwNjJDMzcuODk2NiAyMi40NzEzIDM3Ljk0OSAyMi40NTM4IDM3Ljk4NCAyMi40MTg5QzM3LjkzMTUgMjIuMzY2NSAzNy44OTY2IDIyLjMzMTYgMzcuODYxNiAyMi4yOTY2QzM2Ljg2NTUgMjEuMjgzOCAzNS44NjkzIDIwLjI4ODQgMzQuODczMSAxOS4yOTMxQzM0LjU1ODYgMTguOTk2MiAzNC4zODM4IDE4LjYyOTUgMzQuNDAxMyAxOC4yMTA0QzM0LjQxODggMTcuNjM0MiAzNC42OTg0IDE3LjE5NzYgMzUuMjIyNyAxNi45NTMxQzM1Ljc0NyAxNi43MDg2IDM2LjI1MzggMTYuNzc4NSAzNi43MjU3IDE3LjEyNzdDMzYuNzk1NiAxNy4xODAxIDM2Ljg0OCAxNy4yNSAzNi45MTc5IDE3LjMwMjRDMzcuOTE0IDE4LjI5NzcgMzguOTEwMiAxOS4yOTMxIDM5Ljg4ODkgMjAuMjcxQzM5LjkyMzggMjAuMzA1OSAzOS45NDEzIDIwLjM0MDggMzkuOTc2MyAyMC4zOTMyQzQwLjAyODcgMjAuMzQwOCA0MC4wNjM3IDIwLjMwNTkgNDAuMDk4NiAyMC4yNzFDNDEuMTEyMiAxOS4yNTgyIDQyLjEwODQgMTguMjYyOCA0My4xMjIgMTcuMjVDNDMuNTkzOSAxNi43Nzg1IDQ0LjIyMzEgMTYuNjczNyA0NC43ODIzIDE2Ljk1MzFDNDUuNjIxMiAxNy4zNTQ4IDQ1Ljg0ODQgMTguNDU0OSA0NS4yMzY3IDE5LjE1MzRDNDUuMTg0MyAxOS4yMDU4IDQ1LjEzMTggMTkuMjc1NiA0NS4wNzk0IDE5LjMyOEM0NC4xMDA3IDIwLjMwNTkgNDMuMTA0NiAyMS4zMDEzIDQyLjEyNTkgMjIuMjc5MkM0Mi4wOTA5IDIyLjMxNDEgNDIuMDU2IDIyLjMzMTYgNDIuMDAzNSAyMi4zODM5QzQyLjA1NiAyMi40MzYzIDQyLjA5MDkgMjIuNDcxMyA0Mi4xMjU5IDIyLjUwNjJDNDMuMTM5NSAyMy41MDE1IDQ0LjEzNTcgMjQuNTE0NCA0NS4xNDkzIDI1LjUyNzJDNDUuNjAzNyAyNS45ODEyIDQ1LjcyNiAyNi42MDk5IDQ1LjQ2MzkgMjcuMTY4N0M0NS4wNDQ0IDI4LjA1OTIgNDMuODkxIDI4LjI2ODggNDMuMTU3IDI3LjU3MDNDNDIuNzkgMjcuMjAzNiA0Mi40MjMgMjYuODM2OSA0Mi4wNTYgMjYuNDcwMkM0MS40MDkzIDI1LjgyNCA0MC43NjI3IDI1LjE3NzkgNDAuMDk4NiAyNC41MTQ0QzQwLjA2MzcgMjQuNDc5NCA0MC4wNDYyIDI0LjQ0NDUgNDAuMDI4NyAyNC40MDk2QzQwLjAxMTIgMjQuNDA5NiAzOS45OTM3IDI0LjQwOTYgMzkuOTU4OCAyNC40MDk2WiIgZmlsbD0iI0RBREFEQSIvPjwvZz48L2c+PC9nPjwvZz48L2c+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJwYWludDBfbGluZWFyXzJfMTYwNjgiIHgxPSI1LjYiIHkxPSIxOS4yIiB4Mj0iNTkuMDcwMyIgeTI9Ijc2LjgyNjQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjRENEQ0RDIi8+PHN0b3Agb2Zmc2V0PSIwLjk2MDA2OSIgc3RvcC1jb2xvcj0iI0VCRUJFQiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJwYWludDFfbGluZWFyXzJfMTYwNjgiIHgxPSItNi42NjgxMWUtMDciIHkxPSI2LjAxNDgiIHgyPSI1OC4xNDk0IiB5Mj0iNzcuMTQ1NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNDNEM0QzQiLz48c3RvcCBvZmZzZXQ9IjAuOTYwMDY5IiBzdG9wLWNvbG9yPSIjRENEQ0RDIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InBhaW50Ml9saW5lYXJfMl8xNjA2OCIgeDE9IjQzLjc1NTMiIHkxPSI1My45MTAzIiB4Mj0iNDMuNzU1MyIgeTI9Ijg5LjYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjQjhCOEI4Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRDFEMUQxIi8+PC9saW5lYXJHcmFkaWVudD48Y2xpcFBhdGggaWQ9ImNsaXAwXzJfMTYwNjgiPjxyZWN0IHdpZHRoPSI4MCIgaGVpZ2h0PSI4MCIgZmlsbD0id2hpdGUiLz48L2NsaXBQYXRoPjwvZGVmcz48L3N2Zz4="><span>查无账号</span></div>
+    </div>
+    <div class="kb" id="kb" aria-hidden="true"></div>
+  </section>
+
+  <div class="mask" id="dlgMask"></div>
+  <div class="dlg" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const LIMIT = 15;
+const AGENTS = {
+  jx_lin01: '26961357 48217306 48273916',
+  jx_lin02: '31692758 73519042',
+  jx_lin03: '60284417 54254622',
+  jx_chen: '92750643 92750272 20684571 91357208',
+  jx_wang: '14675036 19275036 58310274',
+  jx_xu: '60719385 83046152 37508219',
+  jx_yang: '45920736 71263508 26480195',
+  jx_huang: '80162947 35719826 67043158',
+  jx_wu: '52896013 19843570 74602381'
+};
+const ALL = Object.entries(AGENTS).flatMap(([agent, ids]) => ids.split(' ').map(id => ({ id, agent })));
+const byId = Object.fromEntries(ALL.map(a => [a.id, a]));
+const startBound = () => [{ id: '48273916', time: '2026-12-21 09:42' }, { id: '73519042', time: '2026-12-20 22:17' }];
+const GROUPS = [
+  { name: '名称超级长的每日赛事分析与盘口讨论群', rows: [['群 ID', '2635353017'], ['类型', '公开群'], ['人数', '234'], ['群主代理账号', 'jx_lin01']] },
+  { name: '世界杯赛事情报站', rows: [['群 ID', '53465753017'], ['类型', '封闭群'], ['人数', '0'], ['群主代理账号', 'jx_chen']] }
+];
+
+// sel 依勾選先後排列；order 是目前列表順序，只在開啟、改關鍵字、清空時重算
+const S = { ver: 'A', tab: 'A', bound: startBound(), sel: [], q: '', order: [] };
+const quota = () => LIMIT - S.bound.length;
+const isBound = id => S.bound.some(b => b.id === id);
+
+function reorder() {
+  const q = S.q.trim().toLowerCase();
+  let pool = ALL;
+  if (q) pool = ALL.filter(a => a.id.includes(q) || a.agent.toLowerCase().includes(q));
+  else if (S.ver === 'B') pool = ALL.filter(a => S.sel.includes(a.id));
+  const ids = pool.map(a => a.id);
+  S.order = [...S.sel].reverse().filter(id => ids.includes(id)).concat(ids.filter(id => !S.sel.includes(id)));
+}
+
+const hl = (text, on) => {
+  const q = S.q.trim().toLowerCase(), i = on && q ? text.toLowerCase().indexOf(q) : -1;
+  return i < 0 ? text : text.slice(0, i) + '<mark>' + text.slice(i, i + q.length) + '</mark>' + text.slice(i + q.length);
+};
+const TICK = '<span class="box"><svg width="10" height="8" viewBox="0 0 10 8" fill="none" stroke="#fff" stroke-width="2"><path d="M1 4l3 3 5-6"/></svg></span>';
+
+function drawSheet() {
+  const n = S.sel.length, max = quota(), full = n >= max, q = S.q.trim();
+  $('count').textContent = n + '/' + max;
+  $('count').className = full ? 'red' : '';
+  $('ok').disabled = !n;
+  $('clear').hidden = !S.q;
+  $('limit').hidden = !full;
+  $('none').hidden = !(q && !S.order.length);
+  $('hint').hidden = !(!q && !S.order.length);
+  $('list').hidden = !S.order.length;
+  const had = document.activeElement?.dataset?.id, y = $('list').scrollTop;
+  $('list').innerHTML = S.order.map(id => {
+    const a = byId[id], b = isBound(id), on = b || S.sel.includes(id), off = b || (full && !on);
+    return `<button class="row${b ? ' bound' : ''}" role="checkbox" aria-checked="${on}" data-id="${id}"${off ? ' disabled' : ''}>${TICK}<span class="t">${hl(id, !b)}<small>代理账号 ${hl(a.agent, !b)}</small></span>${b ? '<span class="tag">已绑定</span>' : ''}</button>`;
+  }).join('');
+  $('list').scrollTop = y;
+  if (had) $('list').querySelector(`[data-id="${had}"]`)?.focus({ preventScroll: true });
+}
+
+function drawDetail() {
+  const n = S.bound.length, full = n >= LIMIT, A = S.tab === 'A';
+  $('tabA').innerHTML = `已绑玄武账号<span class="${full ? 'red' : ''}">（${n}/${LIMIT}）</span>`;
+  $('tabA').setAttribute('aria-selected', A);
+  $('tabG').setAttribute('aria-selected', !A);
+  $('open').textContent = A ? '＋ 绑定玄武账号' : '＋ 绑定群组';
+  $('open').disabled = A && full;
+  $('barNote').hidden = !(A && full);
+  const line = ([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`;
+  $('cards').innerHTML = A
+    ? (n ? '<p>以此码注册的用户会自动与以下账号成为好友</p>' : `<div class="none">${$('none').querySelector('img').outerHTML}<span>尚无玄武账号</span></div>`) +
+      S.bound.map(b => `<article class="card"><header><span><i>ID</i>${b.id}</span><button data-unbind="${b.id}">解绑</button></header>${[['代理账号', byId[b.id].agent], ['绑定时间', b.time]].map(line).join('')}</article>`).join('')
+    : '<p>以此码注册的用户会自动加入以下群组（封闭群需审核）</p>' +
+      GROUPS.map(g => `<article class="card"><header><span>${g.name}</span><button data-todo>解绑</button></header>${g.rows.map(line).join('')}</article>`).join('');
+}
+
+function openSheet(focus) {
+  S.sel = []; setQ('');
+  $('list').scrollTop = 0;
+  $('sheet').classList.add('on'); $('mask').classList.add('on');
+  $('sheet').inert = false; $('detail').inert = true;
+  if (focus) $('q').focus({ preventScroll: true });
+}
+function closeSheet() {
+  $('q').blur();
+  $('sheet').classList.remove('on'); $('mask').classList.remove('on');
+  $('sheet').inert = true; $('detail').inert = false;
+}
+function setQ(v) { S.q = v; if ($('q').value !== v) $('q').value = v; reorder(); drawSheet(); $('list').scrollTop = 0; }
+
+let timer;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
+
+function ask(id) {
+  const who = `<b>${id}（${byId[id].agent}）</b>`, last = S.bound.length === 1;
+  $('dlg').innerHTML = last
+    ? `<h3 id="dlgT">此邀请码将没有任何账号</h3><p>玄武 ID ${who}是邀请码 <b>WG173</b> 绑定的最后一个账号。</p><p>解绑后此邀请码将没有任何账号，之后注册的用户不会自动添加好友。</p><footer><button class="danger" data-yes="${id}">仍要解绑</button><button class="ok" data-first>先绑定其他账号</button></footer>`
+    : `<h3 id="dlgT">解绑玄武账号</h3><p>确定将玄武 ID ${who}从邀请码 <b>WG173</b> 解绑？</p><p>已通过此邀请码注册的用户不受影响，仅影响之后的新注册。</p><footer><button data-no>取消</button><button class="ok" data-yes="${id}">确认</button></footer>`;
+  $('dlg').hidden = false; $('dlgMask').classList.add('on'); $('detail').inert = true;
+  $('dlg').querySelector('button').focus();
+}
+function closeDlg() { $('dlg').hidden = true; $('dlgMask').classList.remove('on'); $('detail').inert = false; }
+
+// 詳情頁
+$('tabA').onclick = () => { S.tab = 'A'; drawDetail(); };
+$('tabG').onclick = () => { S.tab = 'G'; drawDetail(); };
+$('open').onclick = () => S.tab === 'A' ? openSheet(S.ver === 'B') : toast('这个原型只做绑定玄武账号');
+$('phone').addEventListener('click', e => {
+  if (e.target.closest('[data-todo]')) toast('这个原型只做绑定玄武账号');
+  const u = e.target.closest('[data-unbind]'); if (u) ask(u.dataset.unbind);
+});
+$('dlg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  closeDlg();
+  if (b.dataset.yes) { S.bound = S.bound.filter(x => x.id !== b.dataset.yes); drawDetail(); toast('已解绑'); }
+  if ('first' in b.dataset) openSheet(S.ver === 'B');
+};
+
+// 彈窗
+$('cancel').onclick = $('mask').onclick = closeSheet;
+$('ok').onclick = () => {
+  const d = new Date(), p = x => String(x).padStart(2, '0');
+  const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`, n = S.sel.length;
+  S.bound = [...S.sel].reverse().map(id => ({ id, time })).concat(S.bound);
+  closeSheet(); drawDetail(); $('cards').scrollTop = 0; toast(`已绑定 ${n} 个账号`);
+};
+$('q').oninput = () => setQ($('q').value);
+$('clear').onclick = () => { setQ(''); $('q').blur(); };
+$('q').onfocus = () => $('kb').classList.add('on');
+$('q').onblur = () => $('kb').classList.remove('on');
+$('q').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('q').blur(); };
+for (const id of ['list', 'kb', 'clear']) $(id).addEventListener('mousedown', e => e.target.closest('button') && e.preventDefault());
+$('list').onclick = e => {
+  const r = e.target.closest('.row'); if (!r) return;
+  const id = r.dataset.id;
+  if (S.sel.includes(id)) S.sel = S.sel.filter(x => x !== id);
+  else if (S.sel.length < quota()) S.sel.push(id);
+  drawSheet();
+};
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('dlg').hidden) closeDlg(); else if ($('sheet').classList.contains('on')) closeSheet();
+});
+
+// 畫面鍵盤
+let shift = false, num = false;
+function drawKb() {
+  const rows = num ? ['1234567890', '-/:;()$&@"', '_.,?!\''] : ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const key = c => { const v = shift && !num ? c.toUpperCase() : c, s = v.replace(/&/g, '&amp;').replace(/"/g, '&quot;'); return `<button tabindex="-1" data-k="${s}">${s}</button>`; };
+  const fn = (k, t, c = 'fn') => `<button tabindex="-1" class="${c}" data-f="${k}">${t}</button>`;
+  $('kb').innerHTML = rows.map((r, i) => `<div>${i === 2 ? fn('shift', '⇧', 'fn' + (shift ? ' on' : '')) : ''}${[...r].map(key).join('')}${i === 2 ? fn('del', '⌫') : ''}</div>`).join('') +
+    `<div>${fn('num', num ? 'ABC' : '123')}${fn('space', 'space', 'sp')}${fn('return', 'return', 'fn rt')}</div>`;
+}
+$('kb').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const q = $('q'), f = b.dataset.f; let a = q.selectionStart, z = q.selectionEnd, text = b.dataset.k;
+  if (f === 'num') { num = !num; return drawKb(); }
+  if (f === 'shift') { shift = !shift; return drawKb(); }
+  if (f === 'return') return q.blur();
+  if (f === 'space') text = ' ';
+  if (f === 'del') { if (a === z) a = Math.max(0, a - 1); text = ''; }
+  q.setRangeText(text, a, z, 'end'); setQ(q.value);
+  if (shift && !f) { shift = false; drawKb(); }
+};
+
+// 控制面板
+function drawVer() { document.querySelectorAll('[data-ver]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ver === S.ver)); }
+document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { S.ver = b.dataset.ver; drawVer(); go('init'); });
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { go(b.dataset.go); if (innerWidth <= 800) $('phone').scrollIntoView(); });
+function go(name) {
+  closeDlg(); $('toast').classList.remove('on'); S.tab = 'A'; S.bound = startBound(); drawDetail(); num = shift = false; drawKb();
+  if (name === 'detail') return closeSheet();
+  openSheet(false);
+  const three = ['48217306', '60284417', '92750643'];
+  const set = {
+    agent: { q: 'chen' }, none: { q: '9999' },
+    picked: { sel: three, q: '9275' }, cleared: { sel: three },
+    full: { sel: ['26961357', '92750272', '31692758', '60284417', '92750643'], bound: ['14675036', '19275036', '58310274', '60719385', '83046152', '37508219', '45920736', '71263508'] }
+  }[name] || { kb: S.ver === 'B' };
+  if (set.bound) { S.bound = S.bound.concat(set.bound.map(id => ({ id, time: '2026-12-18 14:20' }))); drawDetail(); }
+  S.sel = [...(set.sel || [])]; setQ(set.q || '');
+  if (set.q || set.kb) { $('q').focus({ preventScroll: true }); $('q').setSelectionRange(99, 99); } else $('q').blur();
+}
+
+drawKb(); drawVer(); drawDetail();
+}
+</script>
+</body>
+</html>

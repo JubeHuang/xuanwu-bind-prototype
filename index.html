@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>綁定玄武帳號與群組 原型</title>
-<meta name="claude:search" content="邀請碼綁定玄武帳號與群組的手機版互動原型。可在手機畫面中搜尋、勾選、綁定與解綁，並切換 A 可出列表、B 只能搜尋兩個版本。左側面板可直接跳到初始、搜尋、選滿額度、查無結果等狀態。資料皆為示意。">
+<meta name="claude:search" content="邀請碼綁定玄武帳號與群組的手機版互動原型。可在手機畫面中搜尋、勾選、綁定與解綁，群組可切換 A 可出列表、B 只能搜尋兩個版本。左側面板可直接跳到初始、搜尋、選滿額度、查無結果等狀態。資料皆為示意。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap">
 <style>
@@ -137,7 +137,7 @@ button:disabled{cursor:default}
     <button data-kind="A">玄武帳號</button>
     <button data-kind="G">群組</button>
   </div>
-  <div class="seg" role="group" aria-label="版本">
+  <div class="seg" id="verSeg" role="group" aria-label="版本">
     <button data-ver="A">A 可出列表</button>
     <button data-ver="B">B 只能搜尋</button>
   </div>
@@ -265,13 +265,16 @@ const startBound = () => Object.fromEntries(Object.entries(K).map(([k, v]) => [k
 
 // sel 依勾選先後排列；order 是目前列表順序，只在開啟、改關鍵字、清空時重算
 const S = { ver: 'A', kind: 'A', bound: startBound(), sel: [], q: '', order: [] };
+// 玄武帳號的 B 版先隱藏，固定用 A 版；要恢復就把 HIDE_B 清空
+const HIDE_B = ['A'];
+const ver = () => HIDE_B.includes(S.kind) ? 'A' : S.ver;
 const cur = () => K[S.kind], bound = () => S.bound[S.kind];
 const quota = () => LIMIT - bound().length;
 const isBound = id => bound().some(b => b.id === id);
 
 function reorder() {
   const q = S.q.trim().toLowerCase(), k = cur(), picked = id => S.sel.includes(id);
-  let ids = k.all.filter(a => q ? k.match(a, q) : S.ver === 'A' && !a.outside).map(a => a.id).filter(id => !picked(id));
+  let ids = k.all.filter(a => q ? k.match(a, q) : ver() === 'A' && !a.outside).map(a => a.id).filter(id => !picked(id));
   if (q) ids = ids.filter(id => !isBound(id)).concat(ids.filter(isBound)); // 搜尋時已綁定的排最後
   S.order = [...S.sel].reverse().filter(id => !q || k.match(k.by[id], q)).concat(ids);
 }
@@ -290,7 +293,7 @@ function drawSheet() {
   $('clear').hidden = !S.q;
   const k = cur(), hint = !q && !S.order.length;
   $('limit').textContent = full ? `已达绑定上限，需先取消已选才能选择其他${k.unit}`
-    : S.kind === 'A' || hint ? '' : S.ver === 'A' ? '默认列出本线群组；其他群组请输入完整群 ID 搜索' : '请输入群名称或完整群 ID 搜索';
+    : S.kind === 'A' || hint ? '' : ver() === 'A' ? '默认列出本线群组；其他群组请输入完整群 ID 搜索' : '请输入群名称或完整群 ID 搜索';
   $('limit').hidden = !$('limit').textContent;
   $('notice').hidden = !S.sel.some(id => k.by[id].closed);
   $('none').hidden = !(q && !S.order.length);
@@ -363,7 +366,7 @@ function closeDlg() { $('dlg').hidden = true; $('dlgMask').classList.remove('on'
 
 // 詳情頁
 for (const x of ['A', 'G']) $('tab' + x).onclick = () => { S.kind = x; drawDetail(); $('cards').scrollTop = 0; setUrl('detail'); };
-$('open').onclick = () => openSheet(S.ver === 'B');
+$('open').onclick = () => openSheet(ver() === 'B');
 $('phone').addEventListener('click', e => {
   if (e.target.closest('[data-todo]')) toast('这个原型只做绑定与解绑');
   const u = e.target.closest('[data-unbind]'); if (u) ask(u.dataset.unbind);
@@ -372,7 +375,7 @@ $('dlg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   closeDlg();
   if (b.dataset.yes) { S.bound[S.kind] = bound().filter(x => x.id !== b.dataset.yes); drawDetail(); toast('已解绑'); }
-  if ('first' in b.dataset) openSheet(S.ver === 'B');
+  if ('first' in b.dataset) openSheet(ver() === 'B');
 };
 
 // 彈窗
@@ -428,17 +431,18 @@ $('kb').onclick = e => {
 // 控制面板
 // 網址記住目前畫面，例如 #group-b-picked，分享後會打開同一個畫面
 const KIND = { A: 'account', G: 'group' };
-function setUrl(view) { history.replaceState(null, '', `#${KIND[S.kind]}-${S.ver.toLowerCase()}-${view}`); }
+function setUrl(view) { history.replaceState(null, '', `#${KIND[S.kind]}-${ver().toLowerCase()}-${view}`); }
 function openUrl() {
   const m = location.hash.match(/^#(account|group)-(a|b)-(detail|init|typing|picked|cleared|full|none)$/);
   if (!m) return drawDetail();
-  S.kind = m[1] === 'group' ? 'G' : 'A'; S.ver = m[2].toUpperCase();
+  S.kind = m[1] === 'group' ? 'G' : 'A'; if (!HIDE_B.includes(S.kind)) S.ver = m[2].toUpperCase();
   go(m[3]);
 }
 addEventListener('hashchange', openUrl);
 
 function drawPanel() {
-  for (const b of document.querySelectorAll('[data-ver]')) b.setAttribute('aria-pressed', b.dataset.ver === S.ver);
+  $('verSeg').hidden = HIDE_B.includes(S.kind);
+  for (const b of document.querySelectorAll('[data-ver]')) b.setAttribute('aria-pressed', b.dataset.ver === ver());
   for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', b.dataset.kind === S.kind);
   ['typing', 'picked', 'none'].forEach((n, i) => document.querySelector(`[data-go=${n}]`).textContent = cur().labels[i]);
   $('tip').textContent = cur().tip;
@@ -456,7 +460,7 @@ function go(name) {
   const set = {
     typing: { q: k.q[0] }, picked: { sel: k.three, q: k.q[1] }, none: { q: k.q[2] },
     cleared: { sel: k.three }, full: { sel: k.five }
-  }[name] || { kb: S.ver === 'B' };
+  }[name] || { kb: ver() === 'B' };
   S.sel = [...(set.sel || [])]; setQ(set.q || ''); setUrl(name);
   if (set.q || set.kb) { $('q').focus({ preventScroll: true }); $('q').setSelectionRange(99, 99); showKb(); } else leaveQ();
 }

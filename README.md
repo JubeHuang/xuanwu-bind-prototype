@@ -4,5 +4,7 @@
 
 線上版：https://jubehuang.github.io/xuanwu-bind-prototype/
 
-- A 版：打開就列出帳號或群組，也能搜尋
+群組有兩個版本（玄武帳號固定用 A 版）：
+
+- A 版：打開就列出群組，也能搜尋
 - B 版：只能搜尋

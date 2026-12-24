@@ -117,8 +117,6 @@ button:disabled{cursor:default}
 .dlg footer button{height:34px;padding:0 20px;border-radius:6px;font-size:14px;font-weight:600;color:#3b82f6}
 .dlg footer .ok{background:#3b82f6;color:#fff}
 .dlg footer .danger{color:#d9342b}
-.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;padding:10px 16px;border-radius:6px;background:#212529e6;color:#fff;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
-.toast.on{opacity:1}
 
 @media(max-width:800px){
  body{display:flex;flex-direction:column}
@@ -157,7 +155,7 @@ button:disabled{cursor:default}
 <main class="stage">
 <div class="phone" id="phone">
   <section class="detail" id="detail">
-    <div class="nav"><button data-todo>返回</button><b>WG173</b></div>
+    <div class="nav"><button>返回</button><b>WG173</b></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tabA"></button>
       <button role="tab" id="tabG"></button>
@@ -188,7 +186,6 @@ button:disabled{cursor:default}
 
   <div class="mask" id="dlgMask"></div>
   <div class="dlg" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" hidden></div>
-  <div class="toast" id="toast" role="status"></div>
 </div>
 </main>
 
@@ -347,9 +344,6 @@ function closeSheet() {
 }
 function setQ(v) { S.q = v; if ($('q').value !== v) $('q').value = v; reorder(); drawSheet(); $('list').scrollTop = 0; }
 
-let timer;
-function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
-
 function ask(id) {
   const a = cur().by[id], code = '<b>WG173</b>';
   const yesNo = `<footer><button>取消</button><button class="ok" data-yes="${id}">确认</button></footer>`;
@@ -368,13 +362,12 @@ function closeDlg() { $('dlg').hidden = true; $('dlgMask').classList.remove('on'
 for (const x of ['A', 'G']) $('tab' + x).onclick = () => { S.kind = x; drawDetail(); $('cards').scrollTop = 0; setUrl('detail'); };
 $('open').onclick = () => openSheet(ver() === 'B');
 $('phone').addEventListener('click', e => {
-  if (e.target.closest('[data-todo]')) toast('这个原型只做绑定与解绑');
   const u = e.target.closest('[data-unbind]'); if (u) ask(u.dataset.unbind);
 });
 $('dlg').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   closeDlg();
-  if (b.dataset.yes) { S.bound[S.kind] = bound().filter(x => x.id !== b.dataset.yes); drawDetail(); toast('已解绑'); }
+  if (b.dataset.yes) { S.bound[S.kind] = bound().filter(x => x.id !== b.dataset.yes); drawDetail(); }
   if ('first' in b.dataset) openSheet(ver() === 'B');
 };
 
@@ -383,9 +376,9 @@ $('dlgMask').onclick = closeDlg;
 $('cancel').onclick = $('mask').onclick = closeSheet;
 $('ok').onclick = () => {
   const d = new Date(), p = x => String(x).padStart(2, '0');
-  const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`, n = S.sel.length;
+  const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   S.bound[S.kind] = [...S.sel].reverse().map(id => ({ id, time })).concat(bound());
-  closeSheet(); drawDetail(); $('cards').scrollTop = 0; toast(`已绑定 ${n} 个${cur().unit}`);
+  closeSheet(); drawDetail(); $('cards').scrollTop = 0;
 };
 $('q').oninput = () => setQ($('q').value);
 $('clear').onclick = () => { setQ(''); leaveQ(); setUrl(S.sel.length ? 'cleared' : 'init'); };
@@ -452,7 +445,7 @@ for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => { S.
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { go(b.dataset.go); if (innerWidth <= 800) $('phone').scrollIntoView(); };
 function go(name) {
   const k = cur();
-  closeDlg(); $('toast').classList.remove('on'); S.bound = startBound(); num = shift = false; drawKb();
+  closeDlg(); S.bound = startBound(); num = shift = false; drawKb();
   if (name === 'full') S.bound[S.kind].push(...k.eight.map(id => ({ id, time: '2026-12-18 14:20' })));
   drawDetail(); $('cards').scrollTop = 0;
   if (name === 'detail') return closeSheet();

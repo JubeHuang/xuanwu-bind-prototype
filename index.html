@@ -39,7 +39,7 @@ button:disabled{cursor:default}
 .nav button{position:absolute;left:0;top:0;height:60px;padding:0 20px;display:flex;align-items:center;gap:8px}
 .nav button::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
 .tabs{display:flex;gap:14px;height:46px;padding-left:14px;flex:none;border-bottom:1px solid #e3e3e3}
-.tabs button{font-weight:600;color:#6c757d;border-bottom:2px solid transparent}
+.tabs button{font-weight:600;color:#6c757d;border-bottom:1px solid transparent}
 .tabs [aria-selected=true]{color:#495057;border-color:#495057}
 .red{color:#dc2626}
 .cards{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
@@ -169,7 +169,7 @@ button:disabled{cursor:default}
   <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="title" inert>
     <div class="body">
       <div class="top"><button id="cancel">取消</button><b id="title"></b><button id="ok">确认</button></div>
-      <p class="quota">邀请码 <b>WG173</b> ，已选 <span id="count"></span> 个<span id="unit"></span></p>
+      <p class="quota">邀请码 <b>WG173</b> ，还可绑定 <span id="count"></span> 个<span id="unit"></span></p>
       <div class="field">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="#495057" aria-hidden="true"><path d="M18.031 16.617L22.314 20.899L20.899 22.314L16.617 18.031C15.0237 19.3082 13.042 20.0029 11 20C6.032 20 2 15.968 2 11C2 6.032 6.032 2 11 2C15.968 2 20 6.032 20 11C20.0029 13.042 19.3082 15.0237 18.031 16.617ZM16.025 15.875C17.2941 14.5699 18.0029 12.8204 18 11C18 7.132 14.867 4 11 4C7.132 4 4 7.132 4 11C4 14.867 7.132 18 11 18C12.8204 18.0029 14.5699 17.2941 15.875 16.025L16.025 15.875Z"/></svg>
         <input id="q" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -208,7 +208,7 @@ const ACCOUNTS = Object.entries(AGENTS).flatMap(([agent, ids]) => ids.split(' ')
 // 名稱, 群 ID, 封閉群, 人數, 群主 ID, 群主代理帳號, 非本線
 const GROUPS = [
   ['欧冠焦点战分析群', '2648190375', 0, 186, '26961357', 'jx_lin01'],
-  ['英超赛事讨论群', '2651737264', 1, 312, '48217306', 'jx_lin01'],
+  ['英超赛事讨论群', '5821047396', 1, 312, '48217306', 'jx_lin01'],
   ['名称超级长的每日赛事分析与盘口讨论群', '2635353017', 0, 234, '35374857', 'jx_lin01'],
   ['篮球赛事交流群', '2660482913', 0, 158, '31692758', 'jx_lin02'],
   ['电竞新手交流群', '2673905128', 1, 97, '73519042', 'jx_lin02'],
@@ -231,30 +231,31 @@ const type = g => g.closed ? '封闭群' : '公开群';
 // 兩種綁定的差異都放在這裡，其餘流程共用
 const K = {
   A: {
-    all: ACCOUNTS, unit: '账号', title: '绑定玄武账号', tab: '已绑玄武账号', ph: '搜索玄武账号 / 代理账号',
+    all: ACCOUNTS, unit: '账号', title: '绑定玄武账号', tab: '已绑玄武账号', ph: '搜索玄武 ID / 代理账号',
     intro: '以此码注册的用户会自动与以下账号成为好友', empty: '尚无玄武账号', none: '查无账号', hint: '请输入玄武账号或代理账号，搜索要绑定的账号',
     match: (a, q) => a.id.includes(q) || a.agent.includes(q),
     row: (a, on) => [hl(a.id, on), '代理账号 ' + hl(a.agent, on)],
     head: a => `<i>ID</i>${a.id}`, info: a => [['代理账号', a.agent]],
     start: [['48273916', '2026-12-21 09:42'], ['73519042', '2026-12-20 22:17']],
-    three: ['48217306', '60284417', '92750643'], q: ['chen', '9275', '9999'],
+    one: ['92750643'], three: ['48217306', '60284417', '92750643'], q: ['chen', '9275', '9999'],
     five: ['26961357', '92750272', '31692758', '60284417', '92750643'],
     eight: ['14675036', '19275036', '58310274', '60719385', '83046152', '37508219', '45920736', '71263508'],
-    labels: ['搜尋代理：chen', '搜尋帳號：9275，已選 3 個', '查無帳號'],
+    labels: ['搜尋代理：chen', '搜尋帳號：9275，已選 1 個', '查無帳號'],
     tip: '帳號為示意資料。畫面上的鍵盤可以點，也可以直接用電腦鍵盤打字。'
   },
   G: {
-    all: GROUPS, unit: '群组', title: '绑定群组', tab: '已绑群组', ph: '搜索群名称 / 群 ID',
-    intro: '以此码注册的用户会自动加入以下群组（封闭群需审核）', empty: '尚无群组', none: '查无群组', hint: '请输入群名称或完整群 ID，搜索要绑定的群组',
-    match: (g, q) => g.id === q || (!g.outside && g.name.toLowerCase().includes(q)),
-    row: (g, on) => [hl(g.name, on), `${type(g)} · 群主 ${g.owner}（${g.agent}）`],
+    all: GROUPS, unit: '群组', title: '绑定群组', tab: '已绑群组', ph: '搜索群 ID',
+    intro: '以此码注册的用户会自动加入以下群组（封闭群需审核）', empty: '尚无群组', none: '查无群组',
+    // A 版本線群組可打部分群 ID，其他群組與 B 版要打完整
+    match: (g, q) => g.id === q || (ver() === 'A' && !g.outside && g.id.includes(q)),
+    row: g => [g.name, `${type(g)} · 群主 ${g.owner}（${g.agent}）`],
     head: g => g.name, info: g => [['群 ID', g.id], ['类型', type(g)], ['人数', g.count || '<span class="red">0</span>'], ['群主 ID', g.owner], ['群主代理账号', g.agent]],
-    start: [['2635353017', '2023-11-13 15:20'], ['53465753017', '2026-04-03 12:45']],
-    three: ['2651737264', '2660482913', '2690378452'], q: ['赛事', '赛事', '8816'],
+    start: [['2635353017', '2026-11-13 15:20'], ['53465753017', '2026-04-03 12:45']],
+    one: ['5821047396'], three: ['5821047396', '2660482913', '2690378452'], q: ['5821047396', '5821047396', '8816'],
     five: ['2648190375', '2660482913', '2684051736', '2713569084', '2690378452'],
     eight: ['2673905128', '2725093417', '2736418205', '2748260953', '2759637148', '2760954821', '2772318640', '2783740592'],
-    labels: ['搜尋群名稱：赛事', '搜尋群名稱：赛事，已選 3 個', '查無群組'],
-    tip: '群組為示意資料。中文群名稱請用電腦或手機鍵盤輸入。不是本線的群組要輸入完整群 ID 才找得到，可以試 88160273541。'
+    labels: ['搜尋群 ID：5821047396', '搜尋群 ID：5821047396，已選 1 個', '查無群組'],
+    tip: '群組為示意資料。不是本線的群組要輸入完整群 ID 才找得到，可以試 88160273541。B 版一律要輸入完整群 ID。'
   }
 };
 for (const k of Object.values(K)) k.by = Object.fromEntries(k.all.map(a => [a.id, a]));
@@ -290,11 +291,11 @@ function drawSheet() {
   $('clear').hidden = !S.q;
   const k = cur(), hint = !q && !S.order.length;
   $('limit').textContent = full ? `已达绑定上限，需先取消已选才能选择其他${k.unit}`
-    : S.kind === 'A' || hint ? '' : ver() === 'A' ? '默认列出本线群组；其他群组请输入完整群 ID 搜索' : '请输入群名称或完整群 ID 搜索';
+    : S.kind === 'A' ? '' : ver() === 'A' ? '默认列出本线群组；其他群组请输入完整群 ID 搜索' : '请输入完整群 ID 搜索';
   $('limit').hidden = !$('limit').textContent;
   $('notice').hidden = !S.sel.some(id => k.by[id].closed);
   $('none').hidden = !(q && !S.order.length);
-  $('hint').hidden = !hint;
+  $('hint').hidden = !(hint && k.hint);
   $('list').hidden = !S.order.length;
   const had = document.activeElement?.dataset?.id, y = $('list').scrollTop;
   $('list').innerHTML = S.order.map(id => {
@@ -309,7 +310,7 @@ function drawDetail() {
   const k = cur(), list = bound(), full = list.length >= LIMIT;
   for (const x of ['A', 'G']) {
     const n = S.bound[x].length, t = $('tab' + x);
-    t.innerHTML = `${K[x].tab}<span class="${n >= LIMIT ? 'red' : ''}">（${n}/${LIMIT}）</span>`;
+    t.textContent = `${K[x].tab}（${n}/${LIMIT}）`;
     t.setAttribute('aria-selected', x === S.kind);
   }
   $('open').textContent = '＋ ' + k.title;
@@ -322,13 +323,10 @@ function drawDetail() {
   drawPanel();
 }
 
-// 群名稱要打中文，觸控裝置改用系統鍵盤
-const sysKb = () => S.kind === 'G' && matchMedia('(pointer: coarse)').matches;
 function openSheet(focus) {
   const k = cur();
-  $('title').textContent = k.title; $('unit').textContent = k.unit; $('hint').textContent = k.hint; $('noneText').textContent = k.none;
+  $('title').textContent = k.title; $('unit').textContent = k.unit; $('hint').textContent = k.hint || ''; $('noneText').textContent = k.none;
   $('q').placeholder = k.ph; $('q').setAttribute('aria-label', k.ph);
-  $('q').inputMode = sysKb() ? 'text' : 'none';
   S.sel = []; setQ('');
   $('list').scrollTop = 0;
   $('sheet').classList.add('on'); $('mask').classList.add('on');
@@ -381,8 +379,11 @@ $('ok').onclick = () => {
   closeSheet(); drawDetail(); $('cards').scrollTop = 0;
 };
 $('q').oninput = () => setQ($('q').value);
-$('clear').onclick = () => { setQ(''); leaveQ(); setUrl(S.sel.length ? 'cleared' : 'init'); };
-const showKb = () => $('kb').classList.toggle('on', !sysKb());
+$('clear').onclick = () => {
+  setQ(''); setUrl(S.sel.length ? 'cleared' : 'init');
+  if (ver() === 'B' && !S.sel.length) { $('q').focus(); showKb(); } else leaveQ(); // B 版沒有勾選時回到初始畫面，鍵盤保留
+};
+const showKb = () => $('kb').classList.add('on');
 $('q').onfocus = showKb;
 $('q').onblur = () => $('kb').classList.remove('on');
 function leaveQ() { $('q').blur(); $('kb').classList.remove('on'); }
@@ -393,7 +394,7 @@ $('list').onclick = e => {
   const id = r.dataset.id;
   if (S.sel.includes(id)) S.sel = S.sel.filter(x => x !== id);
   else if (S.sel.length < quota()) S.sel.push(id);
-  drawSheet();
+  drawSheet(); leaveQ();
 };
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -451,7 +452,7 @@ function go(name) {
   if (name === 'detail') return closeSheet();
   openSheet(false);
   const set = {
-    typing: { q: k.q[0] }, picked: { sel: k.three, q: k.q[1] }, none: { q: k.q[2] },
+    typing: { q: k.q[0] }, picked: { sel: k.one, q: k.q[1] }, none: { q: k.q[2] },
     cleared: { sel: k.three }, full: { sel: k.five }
   }[name] || { kb: ver() === 'B' };
   S.sel = [...(set.sel || [])]; setQ(set.q || ''); setUrl(name);
